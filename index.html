@@ -26,11 +26,11 @@
   }
   .app { height: 100%; display: flex; flex-direction: column; padding: 2vh 2.5vw; gap: 1.4vh; }
 
-  header { display: flex; align-items: center; gap: 1vw; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: clamp(24px, 3.6vw, 52px); font-weight: 400; white-space: nowrap; }
-  .steps { display: flex; gap: .6vw; flex: 1; justify-content: center; flex-wrap: wrap; }
+  header { display: flex; align-items: center; gap: 1vw; flex-wrap: nowrap; }
+  h1 { margin: 0; font-size: clamp(20px, min(3vw, 6vh), 52px); font-weight: 400; white-space: nowrap; }
+  .steps { display: flex; gap: .5vw; flex: 1; min-width: 0; justify-content: center; flex-wrap: nowrap; }
   .steps span {
-    font-size: clamp(13px, 1.4vw, 22px); padding: .35em .8em; border-radius: 999px;
+    font-size: clamp(11px, min(1.15vw, 2.6vh), 22px); padding: .35em .7em; border-radius: 999px;
     background: #fff; opacity: .5; box-shadow: var(--shadow); white-space: nowrap;
   }
   .steps span.on { opacity: 1; background: var(--accent); color: #fff; }
@@ -38,13 +38,13 @@
   .steps span.done::before { content: "✓ "; }
   .tool {
     border: 0; border-radius: 18px; background: var(--card); color: var(--ink);
-    font: inherit; font-size: clamp(16px, 1.8vw, 26px); padding: 1.2vh 1.4vw;
+    font: inherit; font-size: clamp(13px, min(1.5vw, 3.2vh), 26px); padding: .5em .8em;
     box-shadow: var(--shadow); cursor: pointer; white-space: nowrap;
   }
   .tool:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(74,44,18,.15); }
 
-  main { flex: 1; min-height: 0; position: relative; }
-  #scene { width: 100%; height: 100%; display: block; font-family: "Jua", "Malgun Gothic", sans-serif; }
+  main { flex: 1; min-height: 0; position: relative; overflow: hidden; margin: 0 -2.5vw -2vh; }
+  #scene { width: 100%; height: 100%; display: block; overflow: visible; font-family: "Jua", "Malgun Gothic", sans-serif; }
   main.shake { animation: shake .45s; }
   @keyframes shake { 20%,60% { transform: translate(-10px, 4px); } 40%,80% { transform: translate(10px, -4px); } }
 
@@ -56,23 +56,23 @@
 
   .overlay {
     position: fixed; inset: 0; background: rgba(255,246,229,.96); z-index: 10;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; text-align: center; padding: 4vw;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh; text-align: center; padding: 2vh 4vw;
   }
   .overlay[hidden] { display: none; }
-  .overlay .big { font-size: clamp(28px, 4.6vw, 74px); line-height: 1.25; }
-  .overlay .sub { font-size: clamp(20px, 2.6vw, 40px); opacity: .85; line-height: 1.4; }
-  .bob { font-size: clamp(80px, 14vw, 200px); line-height: 1; animation: bob 2.4s ease-in-out infinite; }
+  .overlay .big { font-size: clamp(22px, min(4.6vw, 8vh), 74px); line-height: 1.25; }
+  .overlay .sub { font-size: clamp(16px, min(2.6vw, 4.6vh), 40px); opacity: .85; line-height: 1.4; }
+  .bob { font-size: clamp(50px, min(14vw, 18vh), 200px); line-height: 1; animation: bob 2.4s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(-14px) rotate(-4deg); } }
   .go {
     border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit;
-    font-size: clamp(28px, 4vw, 64px); padding: 2.2vh 6vw; box-shadow: 0 8px 0 var(--accent-dark); cursor: pointer;
+    font-size: clamp(22px, min(4vw, 7vh), 64px); padding: .35em 1.6em; box-shadow: 0 8px 0 var(--accent-dark); cursor: pointer;
   }
   .go:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--accent-dark); }
-  .qpic { width: min(40vw, 420px); height: auto; }
+  .qpic { width: min(40vw, 420px); height: auto; max-height: 26vh; }
   .choices { display: flex; gap: 4vw; flex-wrap: wrap; justify-content: center; }
   .choice {
     border: 6px solid transparent; border-radius: 32px; background: #fff; color: var(--ink); font: inherit;
-    font-size: clamp(26px, 4vw, 64px); padding: 2.4vh 4vw; box-shadow: var(--shadow); cursor: pointer;
+    font-size: clamp(20px, min(4vw, 6.5vh), 64px); padding: .45em 1.2em; box-shadow: var(--shadow); cursor: pointer;
     display: flex; flex-direction: column; align-items: center; gap: 1vh; min-width: 24vw;
   }
   .choice .emo { font-size: 1.5em; line-height: 1; }
@@ -80,7 +80,7 @@
   .choice.ok { border-color: var(--ok); background: #dff7e8; }
   .choice.wrong { animation: wobble .45s; border-color: var(--bad); }
   @keyframes wobble { 20%,60% { transform: translateX(-12px); } 40%,80% { transform: translateX(12px); } }
-  .summary { background: #fff; border-radius: 24px; padding: 2vh 3vw; box-shadow: var(--shadow); font-size: clamp(22px, 2.8vw, 42px); line-height: 1.5; }
+  .summary { background: #fff; border-radius: 24px; padding: 2vh 3vw; box-shadow: var(--shadow); font-size: clamp(18px, min(2.8vw, 5vh), 42px); line-height: 1.5; }
   .confetti { position: fixed; top: -40px; font-size: 34px; z-index: 11; pointer-events: none; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
 </style>
@@ -98,7 +98,7 @@
   </header>
 
   <main id="stage">
-    <svg id="scene" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" aria-label="과자 봉지 실험">
+    <svg id="scene" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMax meet" aria-label="과자 봉지 실험">
       <defs>
         <linearGradient id="bagFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#ffe7a3" stop-opacity=".55"/>
@@ -109,8 +109,9 @@
         </linearGradient>
       </defs>
       <!-- 책상 -->
-      <rect x="0" y="520" width="1000" height="100" fill="url(#wood)"/>
-      <rect x="0" y="520" width="1000" height="10" fill="#dca06a"/>
+      <rect x="-4000" y="520" width="9000" height="2000" fill="#b57a40"/>
+      <rect x="-4000" y="520" width="9000" height="100" fill="url(#wood)"/>
+      <rect x="-4000" y="520" width="9000" height="10" fill="#dca06a"/>
       <!-- 펌프 + 관 -->
       <g id="pump" class="clickable" opacity="0">
         <path id="tube" d="" fill="none" stroke="#3d8bd0" stroke-width="10" stroke-linecap="round"/>
