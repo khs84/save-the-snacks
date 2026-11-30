@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>과자를 지켜라!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fff6e5;
+    --ink: #4a2c12;
+    --card: #ffffff;
+    --accent: #f2994a;
+    --accent-dark: #c96e1f;
+    --ok: #27ae60;
+    --bad: #eb5757;
+    --shadow: 0 6px 0 rgba(74,44,18,.15);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Jua", "Malgun Gothic", sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation; overflow: hidden;
+  }
+  .app { height: 100%; display: flex; flex-direction: column; padding: 2vh 2.5vw; gap: 1.4vh; }
+
+  header { display: flex; align-items: center; gap: 1vw; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: clamp(24px, 3.6vw, 52px); font-weight: 400; white-space: nowrap; }
+  .steps { display: flex; gap: .6vw; flex: 1; justify-content: center; flex-wrap: wrap; }
+  .steps span {
+    font-size: clamp(13px, 1.4vw, 22px); padding: .35em .8em; border-radius: 999px;
+    background: #fff; opacity: .5; box-shadow: var(--shadow); white-space: nowrap;
+  }
+  .steps span.on { opacity: 1; background: var(--accent); color: #fff; }
+  .steps span.done { opacity: .85; }
+  .steps span.done::before { content: "✓ "; }
+  .tool {
+    border: 0; border-radius: 18px; background: var(--card); color: var(--ink);
+    font: inherit; font-size: clamp(16px, 1.8vw, 26px); padding: 1.2vh 1.4vw;
+    box-shadow: var(--shadow); cursor: pointer; white-space: nowrap;
+  }
+  .tool:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(74,44,18,.15); }
+
+  main { flex: 1; min-height: 0; position: relative; }
+  #scene { width: 100%; height: 100%; display: block; font-family: "Jua", "Malgun Gothic", sans-serif; }
+  main.shake { animation: shake .45s; }
+  @keyframes shake { 20%,60% { transform: translate(-10px, 4px); } 40%,80% { transform: translate(10px, -4px); } }
+
+  .clickable { cursor: pointer; }
+  .hint { animation: nudge 1s ease-in-out infinite; pointer-events: none; }
+  @keyframes nudge { 50% { transform: translateY(-10px); } }
+  .popword { pointer-events: none; animation: popword 1.1s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+  @keyframes popword { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-40px); } }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(255,246,229,.96); z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; text-align: center; padding: 4vw;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay .big { font-size: clamp(28px, 4.6vw, 74px); line-height: 1.25; }
+  .overlay .sub { font-size: clamp(20px, 2.6vw, 40px); opacity: .85; line-height: 1.4; }
+  .bob { font-size: clamp(80px, 14vw, 200px); line-height: 1; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-14px) rotate(-4deg); } }
+  .go {
+    border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit;
+    font-size: clamp(28px, 4vw, 64px); padding: 2.2vh 6vw; box-shadow: 0 8px 0 var(--accent-dark); cursor: pointer;
+  }
+  .go:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--accent-dark); }
+  .qpic { width: min(40vw, 420px); height: auto; }
+  .choices { display: flex; gap: 4vw; flex-wrap: wrap; justify-content: center; }
+  .choice {
+    border: 6px solid transparent; border-radius: 32px; background: #fff; color: var(--ink); font: inherit;
+    font-size: clamp(26px, 4vw, 64px); padding: 2.4vh 4vw; box-shadow: var(--shadow); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 1vh; min-width: 24vw;
+  }
+  .choice .emo { font-size: 1.5em; line-height: 1; }
+  .choice:active { transform: scale(.97); }
+  .choice.ok { border-color: var(--ok); background: #dff7e8; }
+  .choice.wrong { animation: wobble .45s; border-color: var(--bad); }
+  @keyframes wobble { 20%,60% { transform: translateX(-12px); } 40%,80% { transform: translateX(12px); } }
+  .summary { background: #fff; border-radius: 24px; padding: 2vh 3vw; box-shadow: var(--shadow); font-size: clamp(22px, 2.8vw, 42px); line-height: 1.5; }
+  .confetti { position: fixed; top: -40px; font-size: 34px; z-index: 11; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>📚 과자를 지켜라!</h1>
+    <div class="steps" id="steps">
+      <span>① 책 떨어뜨리기</span><span>② 공기 넣기</span><span>③ 다시 떨어뜨리기</span><span>④ 문제 풀기</span>
+    </div>
+    <button class="tool" id="btnHear">🔊 다시 듣기</button>
+    <button class="tool" id="btnReset">↻ 처음부터</button>
+    <button class="tool" id="btnFull">⛶ 전체 화면</button>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" aria-label="과자 봉지 실험">
+      <defs>
+        <linearGradient id="bagFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe7a3" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#ffc94d" stop-opacity=".55"/>
+        </linearGradient>
+        <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#c98a4b"/><stop offset="1" stop-color="#a36a33"/>
+        </linearGradient>
+      </defs>
+      <!-- 책상 -->
+      <rect x="0" y="520" width="1000" height="100" fill="url(#wood)"/>
+      <rect x="0" y="520" width="1000" height="10" fill="#dca06a"/>
+      <!-- 펌프 + 관 -->
+      <g id="pump" class="clickable" opacity="0">
+        <path id="tube" d="" fill="none" stroke="#3d8bd0" stroke-width="10" stroke-linecap="round"/>
+        <rect x="840" y="380" width="80" height="140" rx="12" fill="#5aa0d8" stroke="#2c6aa3" stroke-width="5"/>
+        <rect x="850" y="392" width="16" height="110" rx="6" fill="#9fd0f5"/>
+        <rect x="826" y="508" width="108" height="14" rx="6" fill="#2c6aa3"/>
+        <g id="handle">
+          <rect x="874" y="300" width="12" height="90" fill="#7a7a7a"/>
+          <rect x="820" y="286" width="120" height="24" rx="12" fill="#eb5757" stroke="#b83c3c" stroke-width="4"/>
+        </g>
+        <text x="880" y="460" text-anchor="middle" font-size="26" fill="#fff">펌프</text>
+        <rect x="810" y="270" width="140" height="260" fill="transparent"/>
+      </g>
+      <!-- 과자 봉지 -->
+      <g id="bag">
+        <path id="crimpL" fill="#e9a93a" stroke="#b87a17" stroke-width="3" stroke-linejoin="round"/>
+        <path id="crimpR" fill="#e9a93a" stroke="#b87a17" stroke-width="3" stroke-linejoin="round"/>
+        <path id="bagBody" fill="url(#bagFill)" stroke="#d99520" stroke-width="5" stroke-linejoin="round"/>
+        <g id="chips"></g>
+        <path id="gloss" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+        <g id="label">
+          <rect x="430" y="0" width="140" height="44" rx="22" fill="#eb5757"/>
+          <text x="500" y="31" text-anchor="middle" font-size="28" fill="#fff">바삭칩</text>
+        </g>
+      </g>
+      <!-- 부스러기 -->
+      <g id="crumbs"></g>
+      <!-- 책 -->
+      <g id="book" class="clickable">
+        <rect x="0" y="0" width="300" height="70" rx="8" fill="#2f6fbf"/>
+        <rect x="18" y="12" width="276" height="46" fill="#fffaf0"/>
+        <path d="M24 22 H290 M24 30 H290 M24 38 H290 M24 46 H290" stroke="#e3d9c3" stroke-width="2"/>
+        <rect x="0" y="0" width="300" height="12" rx="6" fill="#2f6fbf"/>
+        <rect x="0" y="58" width="300" height="12" rx="6" fill="#2f6fbf"/>
+        <rect x="0" y="0" width="22" height="70" rx="6" fill="#1f4f8f"/>
+        <text x="158" y="45" text-anchor="middle" font-size="26" fill="#1f4f8f">두꺼운 책</text>
+      </g>
+      <!-- 안내 말풍선 -->
+      <g id="hintWrap"><g id="hint" class="hint">
+        <rect id="hintBox" x="0" y="0" width="10" height="56" rx="28" fill="#fff" stroke="#f2994a" stroke-width="4"/>
+        <text id="hintText" x="0" y="39" text-anchor="middle" font-size="30" fill="#4a2c12"></text>
+      </g></g>
+      <g id="fx"></g>
+    </svg>
+  </main>
+</div>
+
+<div class="overlay" id="start">
+  <div class="bob">🍪</div>
+  <div class="big">과자를 지켜라!</div>
+  <div class="sub">과자 봉지 위에 두꺼운 책을 떨어뜨려요.<br>과자를 지키는 방법을 찾아볼까요?</div>
+  <button class="go" id="btnStart">▶ 시작하기</button>
+</div>
+
+<div class="overlay" id="ask" hidden>
+  <div class="big">과자를 지키려면<br>봉지에 무엇을 넣을까요?</div>
+  <div class="choices">
+    <button class="choice" data-ans="air"><span class="emo">💨</span>공기</button>
+    <button class="choice" data-ans="water"><span class="emo">💧</span>물</button>
+  </div>
+</div>
+
+<div class="overlay" id="quiz" hidden>
+  <div class="big" id="qText"></div>
+  <svg class="qpic" id="qPic" viewBox="230 240 540 300" aria-hidden="true"></svg>
+  <div class="choices">
+    <button class="choice" data-ans="broken"><span class="emo">💥</span>부서졌어요</button>
+    <button class="choice" data-ans="safe"><span class="emo">🍪</span>부서지지 않았어요</button>
+  </div>
+</div>
+
+<div class="overlay" id="finish" hidden>
+  <div class="big">🎉 참 잘했어요! 🎉</div>
+  <div class="summary">봉지 속 <b>공기</b>가 과자를 지켜 줘요.<br>그래서 과자 봉지에<br><b>공기</b>를 넣어요.</div>
+  <button class="go" id="btnAgain">↻ 다시 하기</button>
+</div>
+
+<script>
+/* ---------- 음성: 미리 만든 신경망 음성 MP3 우선, 실패 시 브라우저 음성 ---------- */
+const TEXT = {
+  intro: "과자를 지켜라! 공기를 뺀 과자 봉지가 있어요. 두꺼운 책을 눌러서 떨어뜨려 보세요.",
+  crash: "와장창! 공기를 뺀 봉지 속 과자가 모두 부서졌어요.",
+  ask: "과자를 지키려면 봉지에 무엇을 넣으면 좋을까요?",
+  ask_no: "물을 넣으면 과자가 눅눅해져요. 다시 생각해 볼까요?",
+  ask_ok: "맞아요! 새 과자 봉지에 공기를 넣어 볼까요? 펌프를 눌러 보세요.",
+  pump_more: "봉지가 부풀어 올라요! 조금만 더 눌러요.",
+  pumped: "과자 봉지가 빵빵해졌어요! 다시 책을 눌러서 떨어뜨려 보세요.",
+  safe: "통! 책이 튕겨 올랐어요. 공기가 들어 있는 봉지 속 과자는 부서지지 않았어요!",
+  q1: "공기를 뺀 과자 봉지에 책을 떨어뜨렸어요. 과자는 어떻게 되었나요?",
+  q2: "공기가 들어 있는 과자 봉지에 책을 떨어뜨렸어요. 과자는 어떻게 되었나요?",
+  q_ok: "딩동댕! 잘했어요!",
+  q_no: "다시 한번 생각해 볼까요?",
+  end: "참 잘했어요! 봉지 속 공기가 과자를 지켜 줘요. 그래서 과자 봉지에 공기를 넣어요.",
+};
+const clips = {};
+Object.keys(TEXT).forEach(k => { const a = new Audio("audio/" + k + ".mp3"); a.preload = "auto"; clips[k] = a; });
+let current = null, lastKey = "intro";
+
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith("ko"));
+  return vs.find(v => /Google/.test(v.name)) || vs.find(v => /Online|Natural/.test(v.name)) || vs[0] || null;
+}
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+function speakFallback(key, then) {
+  if (!("speechSynthesis" in window)) { then && then(); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(TEXT[key]);
+  u.lang = "ko-KR"; u.rate = 0.9; const v = pickVoice(); if (v) u.voice = v;
+  if (then) u.onend = then;
+  speechSynthesis.speak(u);
+}
+function say(key, then) {
+  lastKey = key;
+  if (current) { current.onended = null; current.pause(); current.currentTime = 0; }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  const a = clips[key];
+  current = a; a.currentTime = 0; a.onended = then || null;
+  const p = a.play();
+  if (p && p.catch) p.catch(() => { a.onended = null; speakFallback(key, then); });
+}
+const sayP = key => new Promise(r => say(key, r));
+
+/* ---------- 효과음 (Web Audio) ---------- */
+let ac = null;
+function audio() { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); return ac; }
+function tone(freqs, dur = .16, type = "sine") {
+  try {
+    const c = audio();
+    freqs.forEach((f, i) => {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * dur;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur * 1.6);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur * 1.7);
+    });
+  } catch (e) {}
+}
+const chime = () => tone([784, 988, 1319], .13);
+const buzz  = () => tone([220, 196], .14, "triangle");
+function noiseBuf(c, sec) {
+  const len = Math.floor(c.sampleRate * sec), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+/* 쉬익 — 바람 소리 (from→to Hz 로 훑는 잡음) */
+function swish(sec, from, to, vol = .35) {
+  try {
+    const c = audio(), t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    n.buffer = noiseBuf(c, sec); f.type = "bandpass"; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + sec);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + sec * .3);
+    g.gain.exponentialRampToValueAtTime(.0001, t + sec);
+    n.connect(f).connect(g).connect(c.destination); n.start(t);
+  } catch (e) {}
+}
+/* 쿵 — 낮은 충격음 */
+function thud(vol = .8) {
+  try {
+    const c = audio(), t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .25);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .35);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + .4);
+  } catch (e) {}
+}
+/* 와자작 — 과자 부서지는 소리 */
+function crunch() {
+  try {
+    const c = audio(); let t = c.currentTime;
+    for (let i = 0; i < 16; i++) {
+      const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), d = .02 + Math.random() * .04;
+      n.buffer = noiseBuf(c, d); f.type = "highpass"; f.frequency.value = 1200 + Math.random() * 2500;
+      const v = (.5 + Math.random() * .5) * (1 - i / 20);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      n.connect(f).connect(g).connect(c.destination); n.start(t);
+      t += .012 + Math.random() * .035;
+    }
+  } catch (e) {}
+}
+/* 통 — 튕기는 소리 */
+function boing() {
+  try {
+    const c = audio(), t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    const lfo = c.createOscillator(), lg = c.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(480, t + .35);
+    lfo.frequency.value = 18; lg.gain.value = 30; lfo.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.45, t + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .55);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + .6); lfo.start(t); lfo.stop(t + .6);
+  } catch (e) {}
+}
+
+/* ---------- 장면 상태 ---------- */
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const BASE = 520, X0 = 300, X1 = 700, FLAT_H = 50, FULL_H = 210, BOOK_H = 70, BOOK_TOP = 30, PUMPS = 5;
+const CHIP_X = [355, 425, 500, 575, 645], CHIP_LIFT = [10, 70, 30, 100, 45], CHIP_ROT = [-12, 18, -4, 10, -20];
+const S = { h: FLAT_H, p: 0, squash: 1, bookY: BOOK_TOP, bookOn: false, broken: false, bagOp: 1, handle: 0, pumpOp: 0, t: 0 };
+let crumbs = [], phase = "start", pumps = 0, busy = false, quizNo = 1;
+
+const bagTopY = () => BASE - S.h * S.squash - (40 * S.p * S.squash) / 2;
+function bagShape(h, p, sq = 1) {
+  const H = h * sq, top = BASE - H, b = 40 * p * sq, side = 24 * p, mid = (top + BASE) / 2;
+  return {
+    top, mid,
+    body: `M${X0},${BASE} Q${X0 - side},${mid} ${X0},${top} Q500,${top - b} ${X1},${top} Q${X1 + side},${mid} ${X1},${BASE} Z`,
+    gloss: H > 70 ? `M${X0 + 40},${top + 18} Q500,${top - b * .6 + 14} ${X1 - 120},${top + 14}` : "",
+    crimp: (x, dir) => {
+      const y0 = top + H * .08, y1 = BASE - H * .08, n = Math.max(3, Math.round((y1 - y0) / 14));
+      let d = `M${x},${y0} L${x + dir * 14},${y0}`;
+      for (let i = 0; i <= n; i++) d += ` L${x + dir * (i % 2 ? 32 : 24)},${y0 + (y1 - y0) * i / n}`;
+      return d + ` L${x},${y1} Z`;
+    },
+  };
+}
+function chipSVG(x, y, rot, broken) {
+  if (!broken) return `<g transform="translate(${x} ${y}) rotate(${rot})">
+      <ellipse rx="32" ry="15" fill="#f5c542" stroke="#c98d12" stroke-width="3"/>
+      <ellipse cx="-8" cy="-4" rx="12" ry="5" fill="#fbe08a"/>
+      <circle cx="12" cy="3" r="2.5" fill="#c98d12"/><circle cx="-14" cy="6" r="2" fill="#c98d12"/></g>`;
+  return `<g transform="translate(${x} ${y + 6}) rotate(${rot})" fill="#f5c542" stroke="#c98d12" stroke-width="2">
+      <path d="M-30 0 L-14 -7 L-10 4 Z"/><path d="M-8 -6 L6 -8 L4 5 L-6 3 Z"/><path d="M10 -4 L28 -2 L20 6 Z"/>
+      <circle cx="-20" cy="9" r="3"/><circle cx="2" cy="10" r="2.5"/><circle cx="16" cy="9" r="3"/><circle cx="30" cy="7" r="2"/></g>`;
+}
+function chipsSVG(h, p, sq, broken, wiggle = 0) {
+  const top = BASE - h * sq;
+  return CHIP_X.map((x, i) => {
+    let y = BASE - 20 - CHIP_LIFT[i] * p * sq + (broken ? 2 : 0);
+    y = Math.max(y, top + 20);
+    const w = wiggle ? Math.sin(wiggle * 1.6 + i * 1.3) * 3 * p : 0;
+    return chipSVG(x, y + w, CHIP_ROT[i], broken);
+  }).join("");
+}
+function render() {
+  const g = bagShape(S.h, S.p, S.squash);
+  $("bagBody").setAttribute("d", g.body);
+  $("gloss").setAttribute("d", g.gloss);
+  $("crimpL").setAttribute("d", g.crimp(X0, -1));
+  $("crimpR").setAttribute("d", g.crimp(X1, 1));
+  $("chips").innerHTML = chipsSVG(S.h, S.p, S.squash, S.broken, S.t);
+  const lab = $("label"), H = S.h * S.squash;
+  lab.setAttribute("opacity", Math.max(0, Math.min(1, (H - 90) / 60)));
+  lab.setAttribute("transform", `translate(0 ${g.top + 22})`);
+  $("bag").setAttribute("opacity", S.bagOp);
+  const by = S.bookOn ? bagTopY() - BOOK_H : S.bookY;
+  $("book").setAttribute("transform", `translate(350 ${by})`);
+  $("handle").setAttribute("transform", `translate(0 ${S.handle * 70})`);
+  $("pump").setAttribute("opacity", S.pumpOp);
+  $("pump").style.pointerEvents = S.pumpOp > .5 ? "auto" : "none";
+  $("tube").setAttribute("d", `M880 512 C880 590 ${X1 + 90} 560 ${X1 + 28} ${g.mid}`);
+  $("crumbs").innerHTML = crumbs.map(c => `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="#f5c542" stroke="#c98d12" stroke-width="1.5" opacity="${Math.min(1, c.life)}"/>`).join("");
+}
+let lastTs = 0;
+function loop(ts) {
+  const dt = Math.min(.05, (ts - (lastTs || ts)) / 1000); lastTs = ts; S.t += dt;
+  crumbs.forEach(c => {
+    c.vy += 900 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.life -= dt * .45;
+    if (c.y > BASE - c.r) { c.y = BASE - c.r; c.vy *= -.3; c.vx *= .6; }
+  });
+  crumbs = crumbs.filter(c => c.life > 0);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- 애니메이션 도우미 ---------- */
+const wait = ms => { const g = gen; return new Promise(r => setTimeout(() => g === gen && r(), ms)); };
+const ease = { in: t => t * t, out: t => 1 - (1 - t) * (1 - t), inOut: t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 };
+let gen = 0;   // "처음부터"를 누르면 진행 중이던 애니메이션을 멈추기 위한 번호
+function tween(ms, fn, e = ease.inOut) {
+  const g = gen;
+  return new Promise(r => {
+    const s = performance.now();
+    (function step(now) {
+      if (g !== gen) return;
+      const t = Math.min(1, (now - s) / ms); fn(e(t));
+      t < 1 ? requestAnimationFrame(step) : r();
+    })(s);
+  });
+}
+const lerp = (a, b, t) => a + (b - a) * t;
+function popWord(text, x, y, color) {
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x); t.setAttribute("y", y); t.setAttribute("text-anchor", "middle");
+  t.setAttribute("font-size", "84"); t.setAttribute("fill", color);
+  t.setAttribute("stroke", "#fff"); t.setAttribute("stroke-width", "8"); t.setAttribute("paint-order", "stroke");
+  t.setAttribute("class", "popword"); t.textContent = text;
+  $("fx").appendChild(t); setTimeout(() => t.remove(), 1200);
+}
+function setHint(text, x, y) {
+  if (!text) { $("hintWrap").style.display = "none"; return; }
+  $("hintWrap").style.display = "";
+  $("hintText").textContent = text;
+  const w = text.length * 28 + 50;
+  $("hintBox").setAttribute("x", x - w / 2); $("hintBox").setAttribute("width", w);
+  $("hintText").setAttribute("x", x);
+  $("hintWrap").setAttribute("transform", `translate(0 ${y})`);
+}
+function setStep(n) {
+  [...$("steps").children].forEach((s, i) => { s.classList.toggle("on", i === n - 1); s.classList.toggle("done", i < n - 1); });
+}
+function confetti(list) {
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement("div");
+    s.className = "confetti"; s.textContent = list[i % list.length];
+    s.style.left = Math.random() * 100 + "vw";
+    s.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+    s.style.animationDelay = Math.random() * 1.2 + "s";
+    document.body.appendChild(s); setTimeout(() => s.remove(), 6500);
+  }
+}
+
+/* ---------- 게임 흐름 ---------- */
+async function dropBook() {
+  if (busy || (phase !== "drop1" && phase !== "drop2")) return;
+  busy = true; setHint(null);
+  const first = phase === "drop1";
+  swish(.55, 300, 1400, .25);
+  const target = bagTopY() - BOOK_H;
+  await tween(560, t => { S.bookY = lerp(BOOK_TOP, target, t); }, ease.in);
+  S.bookOn = true;
+
+  if (first) {
+    thud(); crunch(); S.broken = true;
+    $("stage").classList.remove("shake"); void $("stage").offsetWidth; $("stage").classList.add("shake");
+    for (let i = 0; i < 26; i++) crumbs.push({ x: 330 + Math.random() * 340, y: BASE - 30, vx: (Math.random() - .5) * 520, vy: -200 - Math.random() * 380, r: 3 + Math.random() * 4, life: 2.2 });
+    popWord("와장창!", 500, 250, "#eb5757");
+    await tween(160, t => { S.squash = lerp(1, .6, t); }, ease.out);
+    await wait(700);
+    await sayP("crash");
+    await wait(300);
+    phase = "ask"; setStep(2);
+    document.querySelectorAll("#ask .choice").forEach(c => c.classList.remove("ok", "wrong"));
+    $("ask").hidden = false; say("ask");
+  } else {
+    thud(.5); boing();
+    await tween(130, t => { S.squash = lerp(1, .72, t); }, ease.out);
+    popWord("통!", 500, 200, "#2f80ed");
+    const restY = bagTopY() - BOOK_H; S.bookOn = false; S.bookY = restY;
+    await Promise.all([
+      tween(220, t => { S.squash = lerp(.72, 1.06, t); }, ease.out),
+      tween(320, t => { S.bookY = lerp(restY, restY - 110, t); }, ease.out),
+    ]);
+    await Promise.all([
+      tween(200, t => { S.squash = lerp(1.06, .96, t); }),
+      tween(320, t => { S.bookY = lerp(restY - 110, BASE - FULL_H * .96 - 20 * .96 - BOOK_H, t); }, ease.in),
+    ]);
+    S.bookOn = true; thud(.25);
+    await wait(500);
+    await sayP("safe");
+    await wait(300);
+    phase = "quiz"; setStep(4); quizNo = 1; showQuiz();
+  }
+  busy = false;
+}
+$("book").addEventListener("pointerup", dropBook);
+
+async function chooseAir(btn) {
+  if (busy) return; busy = true;
+  btn.classList.add("ok"); chime();
+  await wait(700);
+  $("ask").hidden = true;
+  // 책을 치우고 새 과자 봉지로 바꾸기
+  const y0 = bagTopY() - BOOK_H; S.bookOn = false;
+  await Promise.all([
+    tween(600, t => { S.bookY = lerp(y0, BOOK_TOP, t); }),
+    tween(400, t => { S.bagOp = 1 - t; }),
+  ]);
+  crumbs = []; S.broken = false; S.squash = 1; S.h = FLAT_H; S.p = 0;
+  await tween(400, t => { S.bagOp = t; S.pumpOp = t; });
+  phase = "pump"; pumps = 0;
+  setHint("👇 펌프를 눌러요", 880, 200);
+  say("ask_ok");
+  busy = false;
+}
+document.querySelectorAll("#ask .choice").forEach(c => c.addEventListener("click", () => {
+  if (c.dataset.ans === "air") chooseAir(c);
+  else { c.classList.remove("wrong"); void c.offsetWidth; c.classList.add("wrong"); buzz(); setTimeout(() => say("ask_no"), 250); }
+}));
+
+async function pump() {
+  if (phase !== "pump" || busy) return;
+  busy = true; setHint(null);
+  pumps++;
+  const h0 = S.h, h1 = lerp(FLAT_H, FULL_H, pumps / PUMPS), p0 = S.p, p1 = pumps / PUMPS;
+  swish(.4, 700, 2200, .4);
+  await tween(160, t => { S.handle = t; }, ease.out);
+  await Promise.all([
+    tween(260, t => { S.handle = 1 - t; }),
+    tween(420, t => { S.h = lerp(h0, h1, t); S.p = lerp(p0, p1, t); }, ease.out),
+  ]);
+  if (pumps === 3) say("pump_more");
+  if (pumps >= PUMPS) {
+    phase = "pumped"; chime();
+    popWord("빵빵!", 500, 260, "#f2994a");
+    await tween(400, t => { S.pumpOp = 1 - t; });
+    setStep(3);
+    await sayP("pumped");
+    phase = "drop2"; setHint("👆 책을 눌러요", 500, 130);
+  }
+  busy = false;
+}
+$("pump").addEventListener("pointerup", pump);
+
+/* ---------- 문제 ---------- */
+function bagPic(full) {
+  const g = bagShape(full ? FULL_H : FLAT_H, full ? 1 : 0);
+  return `<path d="${g.crimp(X0, -1)}" fill="#e9a93a" stroke="#b87a17" stroke-width="3"/>
+    <path d="${g.crimp(X1, 1)}" fill="#e9a93a" stroke="#b87a17" stroke-width="3"/>
+    <path d="${g.body}" fill="#ffe08a" stroke="#d99520" stroke-width="5"/>
+    ${chipsSVG(full ? FULL_H : FLAT_H, full ? 1 : 0, 1, false)}
+    <text x="500" y="${full ? 280 : 450}" text-anchor="middle" font-size="40" fill="#4a2c12">${full ? "💨 공기가 들어 있는 봉지" : "공기를 뺀 봉지"}</text>
+    <rect x="240" y="520" width="520" height="14" rx="7" fill="#c98a4b"/>`;
+}
+function showQuiz() {
+  const full = quizNo === 2;
+  $("qText").innerHTML = full ? "<b>공기가 들어 있는</b> 과자 봉지에<br>책을 떨어뜨리면?" : "<b>공기를 뺀</b> 과자 봉지에<br>책을 떨어뜨리면?";
+  $("qPic").innerHTML = bagPic(full);
+  document.querySelectorAll("#quiz .choice").forEach(c => c.classList.remove("ok", "wrong"));
+  $("quiz").hidden = false;
+  say(full ? "q2" : "q1");
+}
+document.querySelectorAll("#quiz .choice").forEach(c => c.addEventListener("click", async () => {
+  if (busy) return;
+  const right = quizNo === 1 ? "broken" : "safe";
+  if (c.dataset.ans !== right) {
+    c.classList.remove("wrong"); void c.offsetWidth; c.classList.add("wrong"); buzz();
+    setTimeout(() => say("q_no"), 250); return;
+  }
+  busy = true; c.classList.add("ok"); chime();
+  await sayP("q_ok");
+  busy = false;
+  if (quizNo === 1) { quizNo = 2; showQuiz(); }
+  else finish();
+}));
+
+function finish() {
+  $("quiz").hidden = true; $("finish").hidden = false; phase = "finish";
+  [...$("steps").children].forEach(s => { s.classList.remove("on"); s.classList.add("done"); });
+  confetti(["🍪", "⭐", "💨", "🎉", "✨"]);
+  say("end");
+}
+
+function reset() {
+  gen++; busy = false; crumbs = [];
+  Object.assign(S, { h: FLAT_H, p: 0, squash: 1, bookY: BOOK_TOP, bookOn: false, broken: false, bagOp: 1, handle: 0, pumpOp: 0 });
+  ["ask", "quiz", "finish"].forEach(id => $(id).hidden = true);
+  phase = "drop1"; setStep(1);
+  setHint("👆 책을 눌러요", 500, 130);
+  say("intro");
+}
+
+$("btnStart").addEventListener("click", () => { $("start").hidden = true; reset(); });
+$("btnAgain").addEventListener("click", reset);
+$("btnReset").addEventListener("click", () => { $("start").hidden = true; reset(); });
+$("btnHear").addEventListener("click", () => say(lastKey));
+$("btnFull").addEventListener("click", () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+});
+setHint(null);
+</script>
+</body>
+</html>
